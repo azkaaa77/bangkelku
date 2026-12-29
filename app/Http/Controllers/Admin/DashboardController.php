@@ -6,13 +6,20 @@ use App\Http\Controllers\Controller;
 use App\Models\Mechanic;
 use App\Models\Product;
 use App\Models\Transaction;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
-use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(): Response
     {
+        $appTimezone = (string) config('app.timezone', 'UTC');
+        $jakartaNow = Carbon::now('Asia/Jakarta');
+        $jakartaToday = $jakartaNow->copy()->startOfDay();
+
+        $monthStartUtc = $jakartaNow->copy()->startOfMonth()->setTimezone($appTimezone);
+        $monthEndUtc = $jakartaNow->copy()->endOfMonth()->setTimezone($appTimezone);
+
         $activeQueueCount = Transaction::whereIn('status', ['antre', 'proses'])->count();
         $pendingWaCount = Transaction::where('status', 'pending_wa')->count();
         $lowStockProducts = Product::query()
@@ -24,8 +31,7 @@ class DashboardController extends Controller
 
         $monthlyRevenue = Transaction::query()
             ->where('payment_status', 'paid')
-            ->whereMonth('created_at', now()->month)
-            ->whereYear('created_at', now()->year)
+            ->whereBetween('created_at', [$monthStartUtc, $monthEndUtc])
             ->sum('total_amount');
 
         $recentTransactions = Transaction::query()
@@ -36,9 +42,15 @@ class DashboardController extends Controller
 
         $dailyTrend = [];
         for ($i = 6; $i >= 0; $i--) {
-            $day = Carbon::today()->subDays($i);
-            $dayOrders = Transaction::whereDate('created_at', $day)->count();
-            $dayRevenue = (int) Transaction::whereDate('created_at', $day)->where('payment_status', 'paid')->sum('total_amount');
+            $day = $jakartaToday->copy()->subDays($i);
+            $startUtc = $day->copy()->startOfDay()->setTimezone($appTimezone);
+            $endUtc = $day->copy()->endOfDay()->setTimezone($appTimezone);
+
+            $dayOrders = Transaction::whereBetween('created_at', [$startUtc, $endUtc])->count();
+            $dayRevenue = (int) Transaction::whereBetween('created_at', [$startUtc, $endUtc])
+                ->where('payment_status', 'paid')
+                ->sum('total_amount');
+
             $dailyTrend[] = [
                 'label' => $day->format('d/m'),
                 'orders' => $dayOrders,
@@ -61,16 +73,19 @@ class DashboardController extends Controller
             ->limit(6)
             ->get();
 
-        return view('admin.dashboard', [
-            'activeQueueCount' => $activeQueueCount,
-            'pendingWaCount' => $pendingWaCount,
-            'lowStockCount' => Product::whereColumn('stock', '<=', 'min_stock')->count(),
-            'monthlyRevenue' => $monthlyRevenue,
-            'lowStockProducts' => $lowStockProducts,
-            'recentTransactions' => $recentTransactions,
-            'dailyTrend' => $dailyTrend,
-            'statusCounts' => $statusCounts,
-            'mechanics' => $mechanics,
-        ]);
+        return response()
+            ->view('admin.dashboard', [
+                'activeQueueCount' => $activeQueueCount,
+                'pendingWaCount' => $pendingWaCount,
+                'lowStockCount' => Product::whereColumn('stock', '<=', 'min_stock')->count(),
+                'monthlyRevenue' => $monthlyRevenue,
+                'lowStockProducts' => $lowStockProducts,
+                'recentTransactions' => $recentTransactions,
+                'dailyTrend' => $dailyTrend,
+                'statusCounts' => $statusCounts,
+                'mechanics' => $mechanics,
+            ])
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache');
     }
 }

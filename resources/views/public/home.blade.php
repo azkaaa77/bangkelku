@@ -16,12 +16,19 @@
 
         <div id="hero-content-layer" class="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-16 md:py-20">
             <div class="max-w-3xl">
-                <div
+                {{-- <div
                     class="inline-flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-dark-red pb-2 mb-6 max-w-full">
                     <span class="font-destrier text-lg sm:text-xl text-ink">Atelier Destrier</span>
                     <span class="h-3 w-px bg-hairline"></span>
                     <x-greeting guestFallback="Bandung Engineering Workshop"
                         class="font-mono text-[11px] uppercase tracking-[2.5px] text-silver mt-1" />
+                </div> --}}
+                <div
+                    class="inline-flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-dark-red pb-2 mb-6 max-w-full">
+                    {{-- <span class="font-destrier text-lg sm:text-xl text-ink">Atelier Destrier</span>
+                    <span class="h-3 w-px bg-hairline"></span> --}}
+                    <x-greeting guestFallback="Bandung Engineering Workshop"
+                        class="font-mono text-[18px] uppercase tracking-[2.5px] text-silver" />
                 </div>
                 <h1
                     class="font-display text-4xl sm:text-5xl lg:text-[64px] uppercase leading-[1.06] tracking-[3px] lg:tracking-[4px] text-ink">

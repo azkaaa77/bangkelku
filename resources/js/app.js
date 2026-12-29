@@ -673,9 +673,31 @@ function initAdminDrawerAndModals() {
         }
     });
 
+    const confirmModal = document.getElementById('admin-confirm-modal');
+    const confirmMsg = document.getElementById('admin-confirm-message');
+    const confirmAccept = document.getElementById('admin-confirm-accept');
+    let pendingConfirmForm = null;
+
+    if (confirmAccept && confirmModal) {
+        confirmAccept.addEventListener('click', () => {
+            if (!pendingConfirmForm) return;
+            const formToSubmit = pendingConfirmForm;
+            pendingConfirmForm = null;
+            window.__bengkelModal?.close(confirmModal);
+            formToSubmit.submit();
+        });
+    }
+
     document.querySelectorAll('form[data-confirm]').forEach((form) => {
         form.addEventListener('submit', (e) => {
             const msg = form.getAttribute('data-confirm') || 'Lanjutkan tindakan ini?';
+            if (confirmModal && confirmMsg) {
+                e.preventDefault();
+                pendingConfirmForm = form;
+                confirmMsg.textContent = msg;
+                window.__bengkelModal?.open('admin-confirm-modal');
+                return;
+            }
             if (!window.confirm(msg)) {
                 e.preventDefault();
             }

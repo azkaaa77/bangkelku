@@ -187,4 +187,33 @@ class WorkshopSystemTest extends TestCase
             ->assertSee('081233334444')
             ->assertSee('081200001111');
     }
+
+    public function test_admin_dashboard_buckets_orders_in_asia_jakarta_timezone(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $jakartaMidnightPlus = now('Asia/Jakarta')->startOfDay()->addMinutes(30);
+        $utcStoredTime = $jakartaMidnightPlus->copy()->setTimezone(config('app.timezone', 'UTC'));
+
+        $tx = Transaction::create([
+            'invoice_code' => 'INV-JKT-0001',
+            'type' => 'service',
+            'status' => 'antre',
+            'payment_status' => 'unpaid',
+            'customer_name' => 'Pelanggan Jakarta',
+            'customer_phone' => '081200009999',
+            'total_amount' => 100000,
+        ]);
+        $tx->timestamps = false;
+        $tx->created_at = $utcStoredTime;
+        $tx->updated_at = $utcStoredTime;
+        $tx->save();
+
+        $response = $this->actingAs($admin)->get('/admin');
+        $response->assertOk()->assertHeader('Cache-Control', 'max-age=0, must-revalidate, no-cache, no-store, private');
+
+        $dailyTrend = $response->viewData('dailyTrend');
+        $todayBucket = collect($dailyTrend)->last();
+        $this->assertSame($jakartaMidnightPlus->format('d/m'), $todayBucket['label']);
+        $this->assertSame(1, $todayBucket['orders']);
+    }
 }
